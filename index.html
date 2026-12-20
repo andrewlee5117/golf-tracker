@@ -196,6 +196,37 @@ pre.ex{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(
 .done{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .done strong{flex:1 1 100%;font-size:20px;font-weight:600}
 #sugg button{border-color:var(--acc);color:var(--acc);font-weight:600;margin-bottom:8px;background:transparent}
+.playbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px}
+.seg.mode{background:var(--raised);border-radius:12px;padding:4px;gap:4px}
+.seg.mode button{width:auto;padding:0 14px;border:0;background:transparent;color:var(--ink2);font-weight:600}
+.seg.mode button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pace{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;flex:1 1 260px;font-size:15px}
+.pace .good{color:var(--good)}.pace .bad{color:var(--bad)}
+.pace button{min-height:36px;padding:0 12px;font-size:14px;margin-left:auto}
+.qhole .lbl{margin-top:14px;margin-bottom:6px}
+.stepper{display:grid;grid-template-columns:1fr 56px minmax(64px,auto) 56px;align-items:center;gap:8px;margin:6px 0 10px}
+.stepper button{min-height:56px;font-size:26px;padding:0;border-radius:14px}
+.stepper b{text-align:center;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.stepper .lbl{margin:0}
+.gps{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+.gps>div:first-child{flex:1 1 200px}
+.hnote{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin:0 0 12px;border-left:3px solid var(--flag);background:var(--raised);border-radius:0 10px 10px 0}
+.hnote p{margin:0;flex:1}.hnote p b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.hnote>button{min-height:36px;padding:0 12px;font-size:14px}
+.hnote.edit{display:block;border-left-color:var(--acc)}.hnote.edit textarea{width:100%;margin-top:6px}
+.hn-add{min-height:36px;padding:0 12px;font-size:14px;margin:0 0 12px;background:transparent;border-style:dashed;color:var(--ink2)}
+.recap{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:20px;margin:0 0 16px;border-top:4px solid var(--acc)}
+.rc-top{display:flex;gap:16px;justify-content:space-between;align-items:flex-start}
+.rc-k{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.rc-score{text-align:right;line-height:1}.rc-score b{display:block;font-size:56px;font-weight:700}.rc-score span{color:var(--acc);font-weight:600;font-size:20px}
+.rc-mix{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.rc-mix div{flex:1 1 64px;text-align:center;padding:8px 4px;border-radius:10px;background:var(--raised)}
+.rc-mix b{display:block;font-size:24px}.rc-mix span{font-size:13px;color:var(--mute)}
+.rc-mix .m-birdie b,.rc-mix .m-eagle b{color:var(--good)}.rc-mix .m-bogey b{color:var(--miss)}.rc-mix .m-dbl b{color:var(--bad)}
+.rc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.rc-stats div{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.rc-stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.rc-stats span{font-size:13px;color:var(--mute)}
+.rc-best{margin:12px 0 0;color:var(--ink2)}
 </style>
 <main>
 <section id="v-play"></section>
@@ -315,6 +346,7 @@ const expect=s=>{if(s.dist==null)return null;const t=s.lie==='Green'?step(GF,GV,
 const catOf=(x,par)=>x.lie==='Green'?'putt':(x.lie==='Tee'&&par>=4)?'ott':(x.lie!=='Tee'&&x.dist<=30)?'arg':'app';
 
 function holeInfo(h){
+  if(h.q&&!(h.shots||[]).length){const q=h.q,d=h.done&&q.score!=null;return {score:d?q.score:null,putts:d?(q.putts||0):0,pen:d?(q.pens||0):0,fir:d&&h.par>=4&&q.fw?q.fw==='Hit':null,gir:d?(q.gir??(q.score-(q.putts||0)<=h.par-2)):null,sg:{ott:0,app:0,arg:0,putt:0},cnt:{ott:0,app:0,arg:0,putt:0},per:[],quick:true}}
   const s=h.shots||[],n=s.length,pen=s.filter(x=>x.pen).length;
   const score=h.done?n+pen:null,putts=s.filter(x=>x.lie==='Green').length;
   let fir=null;if(h.par>=4&&n>1)fir=!s[0].pen&&(s[1].lie==='Fairway'||s[1].lie==='Green');
@@ -379,6 +411,97 @@ function suggHTML(){
 }
 const courseOpts=sel=>`<option value="">None</option>`+S.courses.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(c=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${esc(c.name)}${c.tees?' ('+esc(c.tees)+')':''}</option>`).join('');
 
+/* ---------- Live round extras: quick scoring, GPS, notes, pace, recap ---------- */
+const PACE_MIN=40/3;/* minutes per hole for a 4-hour 18 */
+const fmtDur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:`${m} min`};
+function paceInfo(r){const t0=r.startedAt||r.createdAt;if(!t0)return null;
+  const done=r.holes.filter(h=>h.done).length,now=Date.now(),el=now-t0;
+  if(r.status==='playing'&&el>10*3600e3)return {stale:true,el,done};
+  const exp=(done+1)*PACE_MIN*60000,behind=el-exp;
+  return {el,done,behind,expEnd:t0+r.holes.length*PACE_MIN*60000}}
+function paceHTML(r){const p=paceInfo(r);if(!p)return '';
+  if(p.stale)return `<div class="pace"><span>Timer started over 10 hours ago.</span><button data-act="pace-reset">Restart timer</button></div>`;
+  const st=p.behind>5*60000?`<b class="bad">${fmtDur(p.behind)} behind 4-hour pace</b>`:`<b class="good">On pace</b>`;
+  return `<div class="pace" id="pace" role="status"><span><b>${fmtDur(p.el)}</b> playing</span><span>${st}</span><span class="note">${p.done?`${fmtDur(p.el/Math.max(1,p.done))} a hole`:'Timer runs from tee off'}</span><button data-act="pace-reset" aria-label="Restart the round timer">Restart</button></div>`}
+setInterval(()=>{const el=document.getElementById('pace');if(!el||S.tab!=='play')return;const r=active();if(r){const w=document.createElement('div');w.innerHTML=paceHTML(r);if(w.firstElementChild)el.replaceWith(w.firstElementChild)}},30000);
+function holeTimes(r){const t0=r.startedAt||r.createdAt;let prev=t0;return r.holes.map(h=>{if(!h.doneAt||!prev)return null;const d=h.doneAt-prev;prev=h.doneAt;return d>0&&d<3600e3?d:null})}
+
+/* quick per-hole scoring */
+function qDefault(h){const q=h.q||{};return {score:q.score??h.par,putts:q.putts??2,fw:q.fw??null,gir:q.gir??null,pens:q.pens??0}}
+function quickHoleHTML(r,h,cur){const q=S.qf||(S.qf=qDefault(h));const autoGir=q.score-q.putts<=h.par-2;const gir=q.gir??autoGir;
+  const step=(k,v,min,max,l)=>`<div class="stepper"><span class="lbl">${l}</span><button data-act="qstep" data-k="${k}" data-d="-1" ${v<=min?'disabled':''} aria-label="Less ${l}">−</button><b aria-live="polite">${v}</b><button data-act="qstep" data-k="${k}" data-d="1" ${v>=max?'disabled':''} aria-label="More ${l}">+</button></div>`;
+  return `<div class="qhole">${step('score',q.score,1,15,'Score')}<p class="note" style="margin:-4px 0 12px;text-align:center">${rel(q.score-h.par)} · ${q.score-h.par<=-2?'Eagle or better':q.score-h.par===-1?'Birdie':q.score===h.par?'Par':q.score-h.par===1?'Bogey':q.score-h.par===2?'Double bogey':'Triple or worse'}</p>
+  <p class="lbl">Putts</p><div class="chips">${[0,1,2,3,4].map(v=>`<button data-act="qset" data-k="putts" data-v="${v}" class="${q.putts===v?'on':''}">${v}</button>`).join('')}</div>
+  ${h.par>=4?`<p class="lbl">Tee shot</p><div class="chips">${['Left','Hit','Right'].map(v=>`<button data-act="qset" data-k="fw" data-v="${v}" class="${q.fw===v?'on':''}">${v==='Hit'?'Fairway':v}</button>`).join('')}</div>`:''}
+  <p class="lbl">Green in regulation</p><div class="chips">${[['Yes',true],['No',false]].map(([l,v])=>`<button data-act="qset" data-k="gir" data-v="${v}" class="${gir===v?'on':''}">${l}</button>`).join('')}</div>${q.gir==null?`<p class="note" style="margin-top:4px">Worked out from your score and putts. Tap to change it.</p>`:''}
+  ${step('pens',q.pens,0,6,'Penalties')}
+  <div class="row"><button class="primary" data-act="qsave">${cur<r.holes.length-1?'Save and next hole':'Save hole'}</button>${h.q?'<button data-act="qclear">Clear hole</button>':''}</div>
+  <p class="note">Switch to shot by shot for this round with the toggle at the top.</p></div>`}
+function quickHoleDoneHTML(r,h,cur){const q=h.q;return `<div class="done"><strong>${q.score} (${rel(q.score-h.par)}) · ${q.putts} putt${q.putts===1?'':'s'}${h.par>=4&&q.fw?` · ${q.fw==='Hit'?'fairway':'missed '+q.fw.toLowerCase()}`:''}${q.pens?` · ${q.pens} pen.`:''}</strong><button data-act="qedit">Edit hole</button>${cur<r.holes.length-1?'<button class="primary" data-act="next">Next hole</button>':'<button class="primary" data-act="finish">Finish round</button>'}</div>`}
+
+/* GPS shot distance */
+const GPS={mark:null,busy:false,msg:''};
+const hav=(a,b)=>{const R=6371000,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lon-a.lon),q=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
+function gpsGet(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('nogeo'));navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()}),rej,{enableHighAccuracy:true,timeout:15000,maximumAge:0})})}
+function gpsErr(e){return e&&e.message==='nogeo'?'This browser has no location access.':e&&e.code===1?'Location is blocked. Allow location for this app in your phone settings, then try again.':e&&e.code===3?'Couldn\'t get a GPS fix in time. Try again in the open.':'Couldn\'t get your location. Try again.'}
+function gpsHTML(r,h){const m=GPS.mark&&GPS.mark.rid===r.id&&GPS.mark.hole===(r.cur||0)?GPS.mark:null;const n=(h.shots||[]).length;
+  const acc=m?` (±${Math.round(m.acc*1.094)} yd)`:'';
+  return `<div class="gps"><div><b>GPS shot distance</b><p class="note" style="margin:2px 0 0">${GPS.busy?'Getting your position…':GPS.msg?esc(GPS.msg):m?`Ball marked${acc}. Hit, walk to your ball, then tap Measure.`:n?'Stand at your ball and tap Mark ball before you hit.':'Log your tee shot, then tap Mark ball before you hit.'}</p></div>
+  <div class="row" style="margin:0">${m?`<button class="primary" data-act="gps-measure" ${GPS.busy?'disabled':''}>Measure shot</button><button data-act="gps-clear">Clear</button>`:`<button data-act="gps-mark" ${GPS.busy?'disabled':''}>Mark ball</button>`}</div></div>`}
+async function gpsMark(r){GPS.busy=true;GPS.msg='';render();try{const p=await gpsGet();GPS.mark={...p,rid:r.id,hole:r.cur||0,shot:(r.holes[r.cur||0].shots||[]).length-1}}catch(e){GPS.msg=gpsErr(e)}GPS.busy=false;render()}
+async function gpsMeasure(r){const m=GPS.mark;if(!m)return;GPS.busy=true;GPS.msg='';render();
+  try{const p=await gpsGet(),yd=Math.round(hav(m,p)*1.0936);const h=r.holes[r.cur||0],s=h.shots||[];
+    const idx=m.shot>=0&&m.shot<s.length?m.shot:s.length-1,x=s[idx];
+    if(!x){GPS.msg=`That shot went ${yd} yd. Log the shot you hit first, then measure the next one.`}
+    else if(x.lie==='Green'){GPS.msg=`Measured ${yd} yd, but shot ${idx+1} is a putt, so nothing was changed.`}
+    else{x.hit=yd;x.gps=true;if(idx===s.length-1&&!h.done&&x.dist!=null){const rem=Math.max(0,x.dist-yd);S.f.lie=S.f.lie==='Tee'?'Fairway':S.f.lie;S.f.dist=String(S.f.lie==='Green'?Math.round(rem*3):Math.round(rem));S.f.auto=true}
+      save(r);GPS.msg=`Shot ${idx+1} went ${yd} yd${p.acc>15?` (GPS accuracy ±${Math.round(p.acc*1.094)} yd)`:''}. Your ball is marked here for the next shot.`;
+      GPS.mark={...p,rid:r.id,hole:r.cur||0,shot:s.length}}
+  }catch(e){GPS.msg=gpsErr(e)}GPS.busy=false;render()}
+
+/* hole notes, stored on the saved course */
+function noteCourse(r){return r.courseId?S.courses.find(c=>c.id===r.courseId):null}
+function noteHTML(r,cur){const c=noteCourse(r),t=c&&c.notes?c.notes[cur]:'';
+  if(S.noteEdit===cur)return `<div class="hnote edit"><label>Note for hole ${cur+1}${c?` at ${esc(c.name)}`:''}<textarea id="hn-text" rows="3" maxlength="400" placeholder="e.g. Aim at the left edge of the bunker; green slopes back to front">${esc(t||'')}</textarea></label><div class="row" style="margin-top:8px"><button data-act="hn-cancel">Cancel</button><button class="primary" data-act="hn-save">Save note</button></div></div>`;
+  if(!c)return '';
+  return t?`<div class="hnote"><p><b>Your note</b>${esc(t)}</p><button data-act="hn-edit" aria-label="Edit note for hole ${cur+1}">Edit</button></div>`:`<button class="hn-add" data-act="hn-edit">Add a note for this hole</button>`}
+
+/* round recap */
+function recapData(r){const s=summary(r),inf=r.holes.map(holeInfo);let best=null,cnt={eagle:0,birdie:0,par:0,bogey:0,dbl:0};
+  inf.forEach((i,k)=>{if(i.score==null)return;const d=i.score-r.holes[k].par;cnt[d<=-2?'eagle':d===-1?'birdie':d===0?'par':d===1?'bogey':'dbl']++;if(!best||d<best.d)best={k,d,score:i.score,par:r.holes[k].par}});
+  const sgT=s.sg?Object.values(s.sg).reduce((a,b)=>a+b,0):null,ht=holeTimes(r).filter(Boolean),dur=r.holes.every(h=>!h.doneAt)?null:(Math.max(...r.holes.map(h=>h.doneAt||0))-(r.startedAt||r.createdAt));
+  return {s,best,cnt,sgT,dur:dur&&dur>=60000&&dur<10*3600e3?dur:null,avgHole:ht.length?ht.reduce((a,b)=>a+b,0)/ht.length:null}}
+function recapHTML(r){const R=recapData(r),s=R.s;if(s.score==null)return '';
+  const st=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="recap" id="recap"><div class="rc-top"><div><p class="rc-k">Round recap</p><h2>${esc(r.course||'Round')}</h2><p class="note" style="margin:2px 0 0">${fmtDate(r.date)}${r.tees?' · '+esc(r.tees)+' tees':''}</p></div><div class="rc-score"><b>${s.score}</b><span>${rel(s.score-s.par)}</span></div></div>
+  <div class="rc-mix">${[['eagle','Eagles'],['birdie','Birdies'],['par','Pars'],['bogey','Bogeys'],['dbl','Doubles+']].filter(([k])=>k!=='eagle'||R.cnt.eagle).map(([k,l])=>`<div class="m-${k}"><b>${R.cnt[k]}</b><span>${l}</span></div>`).join('')}</div>
+  <div class="rc-stats">${st(s.fwPoss?`${s.fwHit}/${s.fwPoss}`:'–','Fairways')}${st(`${s.gir}/${s.holes}`,'Greens')}${st(s.putts,'Putts')}${R.sgT!=null?st(sgf(R.sgT),'Strokes gained'):st(s.pens,'Penalties')}</div>
+  ${R.best?`<p class="rc-best">Best hole: <b>${R.best.k+1}</b>, ${R.best.score} on a par ${R.best.par}${R.best.d<0?` (${R.best.d===-1?'birdie':'eagle'})`:R.best.d===0?' (par)':''}${R.dur?` · Played in ${fmtDur(R.dur)}`:''}</p>`:''}
+  <div class="row"><button class="primary" data-act="rc-share" data-id="${esc(r.id)}">Share recap</button><button data-act="rc-copy" data-id="${esc(r.id)}">Copy as text</button></div><p class="note" id="rc-msg"></p></div>`}
+function recapText(r){const R=recapData(r),s=R.s;return `${r.course||'Round'} · ${fmtDate(r.date)}\n${s.score} (${rel(s.score-s.par)}) over ${s.holes} holes\nBirdies ${R.cnt.birdie+R.cnt.eagle} · Pars ${R.cnt.par} · Bogeys ${R.cnt.bogey} · Doubles+ ${R.cnt.dbl}\nFairways ${s.fwPoss?`${s.fwHit}/${s.fwPoss}`:'–'} · Greens ${s.gir}/${s.holes} · Putts ${s.putts}${R.sgT!=null?` · SG ${sgf(R.sgT)}`:''}${R.best?`\nBest hole: ${R.best.k+1} (${R.best.score} on a par ${R.best.par})`:''}${R.dur?`\nPlayed in ${fmtDur(R.dur)}`:''}`}
+function recapCanvas(r){const R=recapData(r),s=R.s,W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim()||'#000';const F='Barlow, system-ui, sans-serif';
+  x.fillStyle=v('--surface');x.fillRect(0,0,W,H);x.fillStyle=v('--acc');x.fillRect(0,0,W,14);
+  x.fillStyle=v('--mute');x.font=`600 34px ${F}`;x.fillText('ROUND RECAP',80,130);
+  x.fillStyle=v('--ink');x.font=`600 64px ${F}`;let name=r.course||'Round';while(x.measureText(name).width>620&&name.length>4)name=name.slice(0,-2);if(name!==(r.course||'Round'))name+='…';x.fillText(name,80,210);
+  x.fillStyle=v('--ink2');x.font=`400 36px ${F}`;x.fillText(fmtDate(r.date)+(r.tees?' · '+r.tees+' tees':''),80,265);
+  x.textAlign='right';x.fillStyle=v('--ink');x.font=`700 190px ${F}`;x.fillText(String(s.score),W-80,280);x.fillStyle=v('--acc');x.font=`600 52px ${F}`;x.fillText(rel(s.score-s.par),W-80,350);x.textAlign='left';
+  x.strokeStyle=v('--line');x.lineWidth=2;x.beginPath();x.moveTo(80,420);x.lineTo(W-80,420);x.stroke();
+  const mix=[['Birdies',R.cnt.birdie+R.cnt.eagle,v('--good')],['Pars',R.cnt.par,v('--ink')],['Bogeys',R.cnt.bogey,v('--miss')],['Doubles+',R.cnt.dbl,v('--bad')]];
+  mix.forEach(([l,n,col],i)=>{const cx=80+i*230;x.fillStyle=col;x.font=`700 96px ${F}`;x.fillText(String(n),cx,560);x.fillStyle=v('--mute');x.font=`500 32px ${F}`;x.fillText(l,cx,610)});
+  const tot=s.holes||1;let bx=80;mix.forEach(([,n,col])=>{const w=(W-160)*n/tot;x.fillStyle=col;x.fillRect(bx,650,Math.max(0,w-4),18);bx+=w});
+  const st=[['Fairways',s.fwPoss?`${s.fwHit}/${s.fwPoss}`:'–'],['Greens',`${s.gir}/${s.holes}`],['Putts',String(s.putts)],R.sgT!=null?['Strokes gained',sgf(R.sgT)]:['Penalties',String(s.pens)]];
+  st.forEach(([l,val],i)=>{const cx=80+(i%2)*470,cy=790+Math.floor(i/2)*190;x.fillStyle=v('--raised');x.fillRect(cx,cy-90,450,160);x.fillStyle=v('--ink');x.font=`700 72px ${F}`;x.fillText(val,cx+30,cy+10);x.fillStyle=v('--mute');x.font=`500 30px ${F}`;x.fillText(l,cx+30,cy+52)});
+  x.fillStyle=v('--ink2');x.font=`500 36px ${F}`;if(R.best)x.fillText(`Best hole: ${R.best.k+1}, ${R.best.score} on a par ${R.best.par}`,80,1200);if(R.dur)x.fillText(`Played in ${fmtDur(R.dur)}`,80,1255);
+  x.fillStyle=v('--mute');x.font=`500 28px ${F}`;x.textAlign='right';x.fillText('Golf tracker',W-80,1290);return c}
+async function recapShare(r){const m=$('#rc-msg'),txt=recapText(r);
+  try{const c=recapCanvas(r);const blob=await new Promise(res=>c.toBlob(res,'image/png'));const file=blob&&new File([blob],'round-recap.png',{type:'image/png'});
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}
+    if(blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='round-recap.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);if(m)m.textContent='Saved the recap as an image.';return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(m)m.textContent='Sharing isn\'t available here. Use Copy as text instead.'}
+
 /* ---------- Play ---------- */
 const WX=['Calm','Light wind','Windy','Rain'],TODS=['Morning','Afternoon','Evening'];
 const todNow=()=>{const h=new Date().getHours();return h<12?'Morning':h<17?'Afternoon':'Evening'};
@@ -400,7 +523,7 @@ function renderPlay(){
   if(!r){
     el.innerHTML=`<div class="hero"><h2>${fmtDate(today())}</h2></div><div class="two"><div class="card"><h2>Start a round</h2><p class="note" style="margin:0 0 10px">Log every shot as you play. Strokes gained, fairways, greens and putts are worked out for you.</p>
     <div class="grid"><label>Saved course<select id="n-cid">${courseOpts('')}</select></label><label>Course name<input id="n-course" type="text" placeholder="Course name"></label><label>Date<input id="n-date" type="date" value="${today()}"></label>
-    <label>Holes<select id="n-holes"><option>18</option><option>9</option></select></label><label>Course rating<input id="n-rating" type="number" step="0.1" inputmode="decimal"></label><label>Slope<input id="n-slope" type="number" inputmode="numeric"></label>${tagFields('n',{})}</div>
+    <label>Holes<select id="n-holes"><option>18</option><option>9</option></select></label><label>Scoring<select id="n-mode"><option value="shots">Shot by shot</option><option value="quick">Quick: score, putts, fairway, green</option></select></label><label>Course rating<input id="n-rating" type="number" step="0.1" inputmode="decimal"></label><label>Slope<input id="n-slope" type="number" inputmode="numeric"></label>${tagFields('n',{})}</div>
     <div class="row"><button class="primary" data-act="start">Tee off</button></div>${S.courses.length?'':'<p class="note">Tip: save your courses under More, Courses, and pars and yardages fill in for you.</p>'}</div>${quickForm(null)}</div>`;
     return;
   }
@@ -420,10 +543,13 @@ function renderPlay(){
    <label class="chk"><input type="checkbox" id="pen" ${f.pen?'checked':''}> This shot cost a penalty stroke</label>${f.pen?`<div class="chips sm" style="margin-top:8px" aria-label="Penalty type">${['OB','Water','Unplayable','Lost ball','Other'].map(v=>`<button data-act="pt" data-v="${v}" class="${f.pt===v?'on':''}">${v}</button>`).join('')}</div>`:''}
    <div class="row"><button class="primary" data-act="addshot">Add shot</button><button data-act="holed">${f.dist!==''?'Add and hole out':'Holed out'}</button></div>
    <p class="note" id="s-msg">Enter where each shot starts. After a shot, type how far it went next to it and the next distance fills in. Tag misses left, right, short or long. After the last putt, tap Holed out.</p>`;
+  const qm=r.mode==='quick'&&!n;
+  const entry=qm?(h.done?quickHoleDoneHTML(r,h,cur):quickHoleHTML(r,h,cur)):(h.done?add:gpsHTML(r,h)+add);
   el.innerHTML=`<div class="rhead"><div><h2>${esc(r.course||'Round')}</h2><p>${fmtDate(r.date)} · thru ${sm.holes}${sm.score!=null?` · <b>${sm.score}</b> (${rel(sm.score-sm.par)})`:''}${sgTot!=null?` · SG <span class="${sgc(sgTot)}">${sgf(sgTot)}</span>`:''}</p></div><button data-act="finish">Finish round</button></div>
+  <div class="playbar"><div class="seg mode" role="group" aria-label="Scoring mode"><button data-act="mode" data-v="shots" class="${r.mode!=='quick'?'on':''}" aria-pressed="${r.mode!=='quick'}">Shot by shot</button><button data-act="mode" data-v="quick" class="${r.mode==='quick'?'on':''}" aria-pressed="${r.mode==='quick'}">Quick</button></div>${paceHTML(r)}</div>
   <div class="holes scroll">${strip}</div>
   <div class="two"><div class="card"><div class="hh"><h3>Hole ${cur+1}${h.yds?` <small>${esc(h.yds)} yd</small>`:''}</h3><div class="seg">Par ${[3,4,5].map(p=>`<button data-act="par" data-v="${p}" class="${h.par===p?'on':''}">${p}</button>`).join('')}</div></div>
-  <div class="map">${holeMap(h)}</div>${shots?`<ol class="shots">${shots}</ol>`:'<p class="empty" style="margin:0">No shots on this hole yet.</p>'}</div><div class="card">${add}</div></div>`;
+  ${noteHTML(r,cur)}<div class="map">${holeMap(h)}</div>${shots?`<ol class="shots">${shots}</ol>`:qm?'':'<p class="empty" style="margin:0">No shots on this hole yet.</p>'}</div><div class="card">${entry}</div></div>`;
 }
 function holeMap(h){
   const s=h.shots||[],first=s[0];
@@ -463,7 +589,7 @@ function travel(h,j){const s=h.shots||[],x=s[j],n=s[j+1];if(!x||x.dist==null)ret
   if(x.lie==='Green')return n.lie==='Green'?`Left ${Math.round(n.dist)} ft`:'';
   const left=n.lie==='Green'?n.dist/3:n.dist,w=Math.round(x.dist-left);
   return w>0?`Went ${w} yd`:'';}
-function freshForm(h){const s=h.shots||[];return {lie:s.length?'Fairway':'Tee',dist:!s.length&&h.yds?String(h.yds):'',club:!s.length&&h.par>=4?(CLUBS.includes('Driver')?'Driver':CLUBS[0]||''):'',pen:false,miss:''}}
+function freshForm(h){const s=h.shots||[];S.qf=null;S.noteEdit=null;return {lie:s.length?'Fairway':'Tee',dist:!s.length&&h.yds?String(h.yds):'',club:!s.length&&h.par>=4?(CLUBS.includes('Driver')?'Driver':CLUBS[0]||''):'',pen:false,miss:''}}
 
 /* ---------- Rounds + scorecard ---------- */
 function renderRounds(){
@@ -487,7 +613,7 @@ function nine(r,a,b,lbl){
   ${row('Par',hs.map(h=>`<td>${h.par}</td>`),hs.reduce((x,h)=>x+h.par,0))}
   ${row('Score',inf.map((i,k)=>`<td>${i.score==null?'':`<span class="s ${scoreCls(i.score-hs[k].par)}">${i.score}</span>`}</td>`),done?tot('score'):'')}
   ${row('Putts',inf.map(i=>`<td>${i.score==null?'':i.putts}</td>`),tot('putts'))}
-  ${row('Fairway',inf.map((i,k)=>{const m=(hs[k].shots||[])[0]?.miss;return `<td>${i.fir==null?'':i.fir?'✓':(m==='Left'?'L':m==='Right'?'R':'✗')}</td>`}),inf.filter(i=>i.fir).length)}
+  ${row('Fairway',inf.map((i,k)=>{const m=hs[k].q&&!(hs[k].shots||[]).length?hs[k].q.fw:(hs[k].shots||[])[0]?.miss;return `<td>${i.fir==null?'':i.fir?'✓':(m==='Left'?'L':m==='Right'?'R':'✗')}</td>`}),inf.filter(i=>i.fir).length)}
   ${row('Green',inf.map(i=>`<td>${i.gir?'✓':i.gir===false?'✗':''}</td>`),inf.filter(i=>i.gir).length)}
   </tbody></table></div>`;
 }
@@ -495,6 +621,7 @@ function renderCard(r){
   const s=summary(r),hc=handicap(),d=hc.diffs[r.id];
   const sg=s.sg,unit=l=>l==='Green'?'ft':'yd';
   $('#v-rounds').innerHTML=`<div class="rhead"><div><h2>${esc(r.course||'Round')}</h2><p>${fmtDate(r.date)} · ${s.holes} holes · <b>${s.score??'–'}</b> (${s.score!=null?rel(s.score-s.par):''})${d!=null?` · Differential ${d.toFixed(1)}`:''}${[r.tees,r.weather,r.walk,r.tod].filter(Boolean).map(z=>' · '+esc(z)).join('')}</p></div><button data-act="back">All rounds</button></div>
+  ${r.status==='done'?recapHTML(r):''}
   <div class="card"><h2>Scorecard</h2>${nine(r,0,9,'Out')}${r.holes.length>9?'<div style="height:12px"></div>'+nine(r,9,18,'In'):''}
   <div class="legend"><span><span class="s bi" style="width:20px;height:20px">3</span> birdie</span><span><span class="s bo" style="width:20px;height:20px">5</span> bogey</span><span><span class="s db" style="width:20px;height:20px">6</span> double or worse</span><span>L/R: missed fairway left/right</span></div></div>
   ${sg?`<div class="card"><h2>Strokes gained this round</h2><div class="bars">${sgBars(sg)}</div><p class="note">Against a ${esc(LV[S.level][0].toLowerCase())} benchmark.</p></div>`:''}
@@ -1146,7 +1273,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,r=active();
   if(a==='start'){const n=Number($('#n-holes').value),id=newId(roundsCol),cid=$('#n-cid').value,c=S.courses.find(x=>x.id===cid);
     const holes=c?c.holes.slice(0,n).map(h=>({par:h.par,yds:h.yds??null,si:h.si??null,shots:[],done:false})):Array.from({length:n},()=>({par:4,shots:[],done:false}));
-    const rd={id,kind:'live',status:'playing',course:$('#n-course').value.trim()||(c?c.name:''),courseId:c?c.id:null,date:$('#n-date').value||today(),rating:num($('#n-rating').value),slope:num($('#n-slope').value),...readTags('n'),cur:0,holes,createdAt:Date.now()};
+    const rd={id,kind:'live',status:'playing',mode:($('#n-mode')||{}).value==='quick'?'quick':'shots',startedAt:Date.now(),course:$('#n-course').value.trim()||(c?c.name:''),courseId:c?c.id:null,date:$('#n-date').value||today(),rating:num($('#n-rating').value),slope:num($('#n-slope').value),...readTags('n'),cur:0,holes,createdAt:Date.now()};
     S.rounds.set(id,rd);S.f=freshForm(holes[0]);save(rd);render();return}
   if(a==='q-save'){const v=readQuick(),m=$('#q-msg');if(v.score==null||v.par==null){m.textContent='Score and par are needed.';return}
     const id=S.editQuick||newId(roundsCol),old=S.rounds.get(id);const rd={...(old||{createdAt:Date.now()}),...v,id,kind:'quick',status:'done'};S.rounds.set(id,rd);save(rd);S.editQuick=null;
@@ -1215,7 +1342,23 @@ document.addEventListener('click',e=>{
   if(a==='exp'){const t=exportText(b.dataset.v),lines=t.split('\n').length-1,m=$('#e-msg');
     const show=()=>{S.exp=t;renderMore();$('#e-msg').textContent=`${lines} rows below. Select all and copy them.`;const ta=$('#e-text');if(ta){ta.focus();ta.select()}};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>{m.textContent=`Copied ${lines} rows. Paste into a spreadsheet.`}).catch(show);else show();return}
+  if(a==='rc-share'){const rd=S.rounds.get(b.dataset.id);if(rd)recapShare(rd);return}
+  if(a==='rc-copy'){const rd=S.rounds.get(b.dataset.id);if(!rd)return;const t=recapText(rd),m=$('#rc-msg');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>{m.textContent='Copied. Paste it into a message.'}).catch(()=>{m.textContent=t});else m.textContent=t;return}
   if(!r)return;const h=r.holes[r.cur||0];
+  if(a==='mode'){r.mode=b.dataset.v==='quick'?'quick':'shots';S.qf=null;save(r);render();return}
+  if(a==='pace-reset'){r.startedAt=Date.now();r.holes.forEach(x=>{delete x.doneAt});save(r);render();return}
+  if(a==='qstep'){const q=S.qf||(S.qf=qDefault(h)),k=b.dataset.k,lim=k==='score'?[1,15]:[0,6];q[k]=Math.min(lim[1],Math.max(lim[0],q[k]+Number(b.dataset.d)));if(k==='score'&&q.putts>q.score)q.putts=q.score;render();return}
+  if(a==='qset'){const q=S.qf||(S.qf=qDefault(h)),k=b.dataset.k,v=b.dataset.v;if(k==='putts'){q.putts=Number(v);if(q.putts>q.score)q.score=q.putts}else if(k==='fw')q.fw=q.fw===v?null:v;else if(k==='gir')q.gir=v==='true';render();return}
+  if(a==='qsave'){const q=S.qf||qDefault(h);h.q={score:q.score,putts:q.putts,fw:h.par>=4?q.fw:null,gir:q.gir??(q.score-q.putts<=h.par-2),pens:q.pens};h.done=true;h.doneAt=h.doneAt||Date.now();
+    if((r.cur||0)<r.holes.length-1){r.cur=(r.cur||0)+1;S.f=freshForm(r.holes[r.cur]);window.scrollTo(0,0)}else S.qf=null;save(r);render();return}
+  if(a==='qedit'){S.qf=qDefault(h);h.done=false;save(r);render();return}
+  if(a==='qclear'){delete h.q;h.done=false;delete h.doneAt;S.qf=null;save(r);render();return}
+  if(a==='gps-mark'){gpsMark(r);return}
+  if(a==='gps-measure'){gpsMeasure(r);return}
+  if(a==='gps-clear'){GPS.mark=null;GPS.msg='';render();return}
+  if(a==='hn-edit'){S.noteEdit=r.cur||0;render();const t=$('#hn-text');if(t)t.focus();return}
+  if(a==='hn-cancel'){S.noteEdit=null;render();return}
+  if(a==='hn-save'){const c=noteCourse(r);if(c){const t=(($('#hn-text')||{}).value||'').trim(),nc=JSON.parse(JSON.stringify(c));nc.notes=nc.notes||{};if(t)nc.notes[r.cur||0]=t;else delete nc.notes[r.cur||0];putDoc(coursesCol,'courses',nc)}S.noteEdit=null;render();return}
   if(a==='goto'){r.cur=Number(b.dataset.i);S.f=freshForm(r.holes[r.cur]);save(r);render();return}
   if(a==='par'){h.par=Number(b.dataset.v);save(r);render();return}
   if(a==='lie'){const was=S.f.lie,d0=num(S.f.dist);if(S.f.auto&&d0!=null&&(was==='Green')!==(b.dataset.v==='Green'))S.f.dist=String(b.dataset.v==='Green'?Math.round(d0*3):Math.round(d0/3));S.f.lie=b.dataset.v;S.f.miss='';if(S.f.lie==='Green')S.f.club='';render();const d=$('#dist');if(d)d.focus();return}
@@ -1223,7 +1366,7 @@ document.addEventListener('click',e=>{
   if(a==='miss'){S.f.miss=S.f.miss===b.dataset.v?'':b.dataset.v;render();return}
   if(a==='preset'){S.f.dist=b.dataset.v;const d=$('#dist');if(d)d.value=b.dataset.v;const hb=document.querySelector('[data-act=holed]');if(hb)hb.textContent='Add and hole out';return}
   if(a==='addshot'){if(addShot()){render();const d=$('#dist');if(d)d.focus()}return}
-  if(a==='holed'){if(S.f.dist!==''&&!addShot())return;if(!(h.shots||[]).length){$('#s-msg').textContent='Add at least one shot first.';return}h.done=true;save(r);render();return}
+  if(a==='holed'){if(S.f.dist!==''&&!addShot())return;if(!(h.shots||[]).length){$('#s-msg').textContent='Add at least one shot first.';return}h.done=true;h.doneAt=Date.now();GPS.mark=null;save(r);render();return}
   if(a==='unhole'){h.done=false;S.f={lie:'Green',dist:'',club:'',pen:false,miss:''};save(r);render();return}
   if(a==='next'){r.cur=(r.cur||0)+1;S.f=freshForm(r.holes[r.cur]);save(r);render();window.scrollTo(0,0);return}
   if(a==='delshot'){h.shots.splice(Number(b.dataset.i),1);h.done=false;save(r);render();return}
