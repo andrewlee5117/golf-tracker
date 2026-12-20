@@ -307,7 +307,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const one=v=>v==null||isNaN(v)?'–':v.toFixed(1);
 const step=(xs,vs,d)=>{let v=vs[0];for(let i=0;i<xs.length;i++){if(d>=xs[i])v=vs[i];else break}return v};
 
-const S={tab:'play',more:'goals',rounds:new Map(),hits:[],courses:[],practice:[],goals:[],level:'tour',dirty:new Set(),f:{lie:'Tee',dist:'',club:'',pen:false,miss:''},editQuick:null,card:null,arm:null,needs:false,filt:{course:'all',range:'all'},ce:null,bf:{club:'7 Iron',where:'Range'},exp:'',bk:'',sessions:[],bagTab:'dist',imp:null,dispClub:null,secMenu:null,detail:null,target:15,per:'month'};
+const S={tab:'play',more:'goals',rounds:new Map(),hits:[],courses:[],practice:[],goals:[],level:'tour',dirty:new Set(),f:{lie:'Tee',dist:'',club:'',pen:false,miss:''},editQuick:null,card:null,arm:null,needs:false,filt:{course:'all',range:'all'},ce:null,bf:{club:'7 Iron',where:'Range'},exp:'',bk:'',syncTxt:'',sessions:[],bagTab:'dist',imp:null,dispClub:null,secMenu:null,detail:null,target:15,per:'month'};
 let sessCol=null,roundsCol=null,hitsCol=null,coursesCol=null,pracCol=null,goalsCol=null,baseDoc=null;
 
 const fac=()=>(LV[S.level]||LV.tour)[1];
@@ -1108,6 +1108,7 @@ function renderMore(){
     <details style="border:0;padding:6px 0 0"><summary class="note" style="font-weight:600">Or paste backup text</summary><textarea id="bk-paste" rows="4" aria-label="Paste backup text"></textarea><div class="row"><button data-act="bk-paste">Restore pasted backup</button></div></details>
     <p class="note">Restoring adds the backup's items and updates any with the same ID. Nothing already here is deleted.</p>
     <p class="note" id="bk-msg" role="status"></p>${S.bk?`<textarea id="bk-text" rows="4" readonly aria-label="Backup text">${esc(S.bk)}</textarea>`:''}</div>`;
+    body+=window.claude?`<div class="card"><h2>Rounds from the phone app</h2><p style="margin-top:0">If you set up Google Sheet sync in the phone app, its rounds come in here automatically each time you open this page.</p><div class="row"><button data-act="pull">Sync from phone app</button></div><p class="note" id="pull-msg" role="status"></p></div>`:syncHTML();
   }
   $('#v-more').innerHTML=`<div class="chips">${sub.map(([k,t])=>`<button data-act="more" data-v="${k}" class="${S.more===k?'on':''}">${t}</button>`).join('')}</div>${body}`;
 }
@@ -1199,6 +1200,15 @@ document.addEventListener('click',e=>{
   if(a==='ce-del'){if(arm('c'+b.dataset.id,b)){delDoc(coursesCol,'courses',b.dataset.id);renderMore()}return}
   if(a==='level'){S.level=b.dataset.v;saveSettings();renderMore();return}
   if(a==='bk-save'){bkSave();return}
+  if(a==='pull'){sheetPull(true);return}
+  if(a==='sync-copy'){const c=syncCfg(),s=syncScript(c.secret),m=$('#sync-msg');const show=()=>{S.syncTxt=s;renderMore();const e=$('#sync-msg');if(e)e.textContent='Script is below. Select all and copy it.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(()=>{m.textContent='Script copied. Paste it into Apps Script.'}).catch(show);else show();return}
+  if(a==='sync-connect'){const u=(($('#sync-url')||{}).value||'').trim(),m=$('#sync-msg');
+    if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){m.textContent='That doesn\'t look like a Web app URL. It starts with https://script.google.com/macros/s/';return}
+    const c=syncCfg();c.url=u;c.err='';syncSetCfg(c);S.syncTxt='';syncAll();renderMore();syncNow();return}
+  if(a==='sync-now'){syncNow();return}
+  if(a==='sync-open'){const s=syncCfg().sheet;if(s&&/^https:\/\/docs\.google\.com\//.test(s))window.open(s,'_blank','noopener');return}
+  if(a==='sync-off'){if(!arm('sync-off',b))return;const c=syncCfg();delete c.url;delete c.last;delete c.err;syncSetCfg(c);syncSetQ({});renderMore();return}
   if(a==='bk-copy'){const t=JSON.stringify(backupData()),m=$('#bk-msg');const show=()=>{S.bk=t;renderMore();$('#bk-msg').textContent='Backup text is below. Select all and copy it.';const ta=$('#bk-text');if(ta){ta.focus();ta.select()}};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>{m.textContent='Backup copied. Paste it into a note or file to keep it.'}).catch(show);else show();return}
   if(a==='bk-paste'){const v=($('#bk-paste')||{}).value||'';bkRestore(v);return}
@@ -1284,6 +1294,111 @@ async function bkRestore(txt){const m=$('#bk-msg');let d;
   await Promise.all(jobs);saveSettings();render();
   const mm=$('#bk-msg');if(mm)mm.textContent=`Restored ${n} item${n===1?'':'s'}${bad?`. ${bad} could not be restored`:''}.`}
 
+/* Home courses with every rated tee, added once on a new device (they can be edited or deleted like any saved course). */
+const HOME_COURSES=[{"id":"0295rYJZev0F9aGA6waA","data":{"holes":[{"par":4,"si":9,"yds":435},{"par":5,"si":1,"yds":633},{"par":3,"si":7,"yds":197},{"par":4,"si":13,"yds":392},{"par":4,"si":11,"yds":407},{"par":3,"si":17,"yds":152},{"par":4,"si":15,"yds":335},{"par":5,"si":3,"yds":562},{"par":4,"si":5,"yds":391},{"par":4,"si":18,"yds":373},{"par":4,"si":14,"yds":387},{"par":4,"si":8,"yds":410},{"par":3,"si":16,"yds":170},{"par":5,"si":10,"yds":558},{"par":4,"si":6,"yds":465},{"par":4,"si":4,"yds":471},{"par":3,"si":12,"yds":186},{"par":5,"si":2,"yds":563}],"name":"Watson's Glen","rating":73.9,"slope":139,"tees":"Gold"}},{"id":"1jrUQms1qOX39EnYNLvb","data":{"holes":[{"par":4,"si":9,"yds":335},{"par":4,"si":4,"yds":327},{"par":4,"si":18,"yds":224},{"par":3,"si":15,"yds":109},{"par":4,"si":16,"yds":302},{"par":3,"si":17,"yds":80},{"par":4,"si":5,"yds":301},{"par":4,"si":13,"yds":295},{"par":4,"si":11,"yds":294},{"par":4,"si":10,"yds":326},{"par":4,"si":12,"yds":303},{"par":4,"si":8,"yds":282},{"par":4,"si":14,"yds":291},{"par":4,"si":1,"yds":359},{"par":3,"si":3,"yds":143},{"par":5,"si":2,"yds":483},{"par":5,"si":6,"yds":498},{"par":3,"si":7,"yds":184}],"name":"Humber Valley","rating":64.3,"slope":108,"tees":"White"}},{"id":"7s54PdA8cwhCAvwbPTT3","data":{"holes":[{"par":5,"si":11,"yds":483},{"par":4,"si":9,"yds":373},{"par":5,"si":1,"yds":576},{"par":3,"si":5,"yds":190},{"par":4,"si":3,"yds":413},{"par":4,"si":13,"yds":326},{"par":3,"si":7,"yds":206},{"par":4,"si":17,"yds":301},{"par":4,"si":15,"yds":326},{"par":4,"si":16,"yds":366},{"par":5,"si":18,"yds":481},{"par":4,"si":4,"yds":339},{"par":3,"si":6,"yds":183},{"par":4,"si":2,"yds":427},{"par":4,"si":14,"yds":379},{"par":5,"si":8,"yds":525},{"par":3,"si":10,"yds":229},{"par":4,"si":12,"yds":361}],"name":"Rolling Hills – Bethesda Grange","rating":69.5,"slope":121,"tees":"Blue"}},{"id":"84hfNEw8yhlG1hlVxCDp","data":{"holes":[{"par":4,"si":9,"yds":403},{"par":5,"si":1,"yds":586},{"par":3,"si":7,"yds":167},{"par":4,"si":13,"yds":368},{"par":4,"si":11,"yds":378},{"par":3,"si":17,"yds":138},{"par":4,"si":15,"yds":318},{"par":5,"si":3,"yds":533},{"par":4,"si":5,"yds":335},{"par":4,"si":18,"yds":354},{"par":4,"si":14,"yds":366},{"par":4,"si":8,"yds":370},{"par":3,"si":16,"yds":155},{"par":5,"si":10,"yds":529},{"par":4,"si":6,"yds":435},{"par":4,"si":4,"yds":451},{"par":3,"si":12,"yds":180},{"par":5,"si":2,"yds":523}],"name":"Watson's Glen","rating":71.3,"slope":129,"tees":"Blue"}},{"id":"9gCPK91nnqCAhBQkRbWU","data":{"holes":[{"par":5,"si":11,"yds":452},{"par":4,"si":9,"yds":348},{"par":5,"si":1,"yds":560},{"par":3,"si":5,"yds":169},{"par":4,"si":3,"yds":389},{"par":4,"si":13,"yds":307},{"par":3,"si":7,"yds":172},{"par":4,"si":17,"yds":284},{"par":4,"si":15,"yds":311},{"par":4,"si":16,"yds":359},{"par":5,"si":18,"yds":475},{"par":4,"si":4,"yds":319},{"par":3,"si":6,"yds":161},{"par":4,"si":2,"yds":405},{"par":4,"si":14,"yds":351},{"par":5,"si":8,"yds":521},{"par":3,"si":10,"yds":196},{"par":4,"si":12,"yds":325}],"name":"Rolling Hills – Bethesda Grange","rating":67.8,"slope":116,"tees":"White"}},{"id":"AdFM7P9sV5vQHv9HxcT2","data":{"holes":[{"par":4,"si":9,"yds":360},{"par":5,"si":1,"yds":549},{"par":3,"si":7,"yds":134},{"par":4,"si":13,"yds":329},{"par":4,"si":11,"yds":334},{"par":3,"si":17,"yds":116},{"par":4,"si":15,"yds":303},{"par":5,"si":3,"yds":525},{"par":4,"si":5,"yds":276},{"par":4,"si":18,"yds":325},{"par":4,"si":14,"yds":342},{"par":4,"si":8,"yds":341},{"par":3,"si":16,"yds":137},{"par":5,"si":10,"yds":509},{"par":4,"si":6,"yds":391},{"par":4,"si":4,"yds":436},{"par":3,"si":12,"yds":150},{"par":5,"si":2,"yds":500}],"name":"Watson's Glen","rating":68.5,"slope":123,"tees":"White"}},{"id":"Gk15c3uLChHCATNOiipZ","data":{"holes":[{"par":4,"si":11,"yds":405},{"par":5,"si":3,"yds":521},{"par":4,"si":9,"yds":413},{"par":3,"si":15,"yds":186},{"par":5,"si":1,"yds":485},{"par":3,"si":17,"yds":170},{"par":5,"si":7,"yds":485},{"par":4,"si":5,"yds":436},{"par":3,"si":13,"yds":238},{"par":4,"si":4,"yds":430},{"par":3,"si":18,"yds":173},{"par":4,"si":10,"yds":352},{"par":3,"si":12,"yds":187},{"par":5,"si":2,"yds":515},{"par":3,"si":16,"yds":178},{"par":5,"si":6,"yds":527},{"par":4,"si":8,"yds":440},{"par":4,"si":14,"yds":409}],"name":"Cherry Downs","rating":72,"slope":134,"tees":"Blue"}},{"id":"HO9iUDqEqPKq22Uganty","data":{"holes":[{"par":4,"si":11,"yds":364},{"par":5,"si":3,"yds":486},{"par":4,"si":9,"yds":395},{"par":3,"si":15,"yds":147},{"par":5,"si":1,"yds":435},{"par":3,"si":17,"yds":138},{"par":5,"si":7,"yds":463},{"par":4,"si":5,"yds":395},{"par":3,"si":13,"yds":197},{"par":4,"si":4,"yds":415},{"par":3,"si":18,"yds":160},{"par":4,"si":10,"yds":341},{"par":3,"si":12,"yds":158},{"par":5,"si":2,"yds":487},{"par":3,"si":16,"yds":148},{"par":5,"si":6,"yds":499},{"par":4,"si":8,"yds":390},{"par":4,"si":14,"yds":385}],"name":"Cherry Downs","rating":69.7,"slope":130,"tees":"White"}},{"id":"KPhDDkDJoAbuw4ytpWB7","data":{"holes":[{"par":4,"si":11,"yds":364},{"par":5,"si":3,"yds":521},{"par":4,"si":9,"yds":395},{"par":3,"si":15,"yds":186},{"par":5,"si":1,"yds":435},{"par":3,"si":17,"yds":170},{"par":5,"si":7,"yds":463},{"par":4,"si":5,"yds":436},{"par":3,"si":13,"yds":197},{"par":4,"si":4,"yds":430},{"par":3,"si":18,"yds":160},{"par":4,"si":10,"yds":352},{"par":3,"si":12,"yds":158},{"par":5,"si":2,"yds":515},{"par":3,"si":16,"yds":148},{"par":5,"si":6,"yds":527},{"par":4,"si":8,"yds":390},{"par":4,"si":14,"yds":409}],"name":"Cherry Downs","rating":70.6,"slope":133,"tees":"White/Blue"}},{"id":"LMqy8cdPjDWVlS5aVpS6","data":{"holes":[{"par":4,"si":9,"yds":306},{"par":4,"si":4,"yds":289},{"par":4,"si":18,"yds":194},{"par":3,"si":15,"yds":85},{"par":4,"si":16,"yds":266},{"par":3,"si":17,"yds":72},{"par":4,"si":5,"yds":253},{"par":4,"si":13,"yds":283},{"par":4,"si":11,"yds":245},{"par":4,"si":10,"yds":281},{"par":4,"si":12,"yds":281},{"par":4,"si":8,"yds":240},{"par":4,"si":14,"yds":268},{"par":4,"si":1,"yds":320},{"par":3,"si":3,"yds":104},{"par":5,"si":2,"yds":457},{"par":5,"si":6,"yds":424},{"par":3,"si":7,"yds":156}],"name":"Humber Valley","rating":62.3,"slope":101,"tees":"Red"}},{"id":"RNjNwEhNJUhZFTP6eLOE","data":{"holes":[{"par":4,"si":9,"yds":356},{"par":4,"si":4,"yds":367},{"par":4,"si":18,"yds":253},{"par":3,"si":15,"yds":124},{"par":4,"si":16,"yds":313},{"par":3,"si":17,"yds":87},{"par":4,"si":5,"yds":316},{"par":4,"si":13,"yds":307},{"par":4,"si":11,"yds":320},{"par":4,"si":10,"yds":339},{"par":4,"si":12,"yds":315},{"par":4,"si":8,"yds":299},{"par":4,"si":14,"yds":304},{"par":4,"si":1,"yds":389},{"par":3,"si":3,"yds":165},{"par":5,"si":2,"yds":510},{"par":5,"si":6,"yds":515},{"par":3,"si":7,"yds":191}],"name":"Humber Valley","rating":65.8,"slope":113,"tees":"Blue"}},{"id":"Rg29McaIswXJTQgcQs5F","data":{"holes":[{"par":5,"si":11,"yds":406},{"par":4,"si":9,"yds":244},{"par":5,"si":1,"yds":485},{"par":3,"si":5,"yds":127},{"par":4,"si":3,"yds":312},{"par":4,"si":13,"yds":263},{"par":3,"si":7,"yds":153},{"par":4,"si":17,"yds":257},{"par":4,"si":15,"yds":292},{"par":4,"si":16,"yds":306},{"par":5,"si":18,"yds":420},{"par":4,"si":4,"yds":261},{"par":3,"si":6,"yds":143},{"par":4,"si":2,"yds":360},{"par":4,"si":14,"yds":325},{"par":5,"si":8,"yds":473},{"par":3,"si":10,"yds":161},{"par":4,"si":12,"yds":293}],"name":"Rolling Hills – Bethesda Grange","rating":65.2,"slope":108,"tees":"Red"}},{"id":"bl8Vt9U0fLtSjOxg9HoF","data":{"holes":[{"par":4,"si":9,"yds":307},{"par":5,"si":1,"yds":493},{"par":3,"si":7,"yds":103},{"par":4,"si":13,"yds":318},{"par":4,"si":11,"yds":253},{"par":3,"si":17,"yds":100},{"par":4,"si":15,"yds":221},{"par":5,"si":3,"yds":431},{"par":4,"si":5,"yds":235},{"par":4,"si":18,"yds":278},{"par":4,"si":14,"yds":326},{"par":4,"si":8,"yds":317},{"par":3,"si":16,"yds":113},{"par":5,"si":10,"yds":466},{"par":4,"si":6,"yds":301},{"par":4,"si":4,"yds":378},{"par":3,"si":12,"yds":121},{"par":5,"si":2,"yds":465}],"name":"Watson's Glen","rating":64.6,"slope":113,"tees":"Red"}},{"id":"m3NM3HNZekVSqWY17yBR","data":{"holes":[{"par":5,"si":11,"yds":452},{"par":4,"si":9,"yds":348},{"par":5,"si":1,"yds":485},{"par":3,"si":5,"yds":127},{"par":4,"si":3,"yds":312},{"par":4,"si":13,"yds":307},{"par":3,"si":7,"yds":153},{"par":4,"si":17,"yds":284},{"par":4,"si":15,"yds":311},{"par":4,"si":16,"yds":359},{"par":5,"si":18,"yds":475},{"par":4,"si":4,"yds":261},{"par":3,"si":6,"yds":161},{"par":4,"si":2,"yds":360},{"par":4,"si":14,"yds":351},{"par":5,"si":8,"yds":473},{"par":3,"si":10,"yds":161},{"par":4,"si":12,"yds":293}],"name":"Rolling Hills – Bethesda Grange","rating":67,"slope":113,"tees":"Green"}}];
+/* ---------- Google Sheet sync ---------- */
+const SYNC_BASE='data/users/local/golf',SHEET_NAME='Golf tracker sync';let LMEM=null,syncTimer=null,syncBusy=false;
+function syncCfg(){try{return JSON.parse(localStorage.getItem('golf-sync')||'null')||{}}catch(e){return {}}}
+function syncSetCfg(c){try{localStorage.setItem('golf-sync',JSON.stringify(c))}catch(e){}}
+function syncQ(){try{return JSON.parse(localStorage.getItem('golf-sync-q')||'{}')}catch(e){return {}}}
+function syncSetQ(q){try{localStorage.setItem('golf-sync-q',JSON.stringify(q))}catch(e){}}
+function syncKey(path){if(path===SYNC_BASE)return 'settings';return path.startsWith(SYNC_BASE+'/')?path.slice(SYNC_BASE.length+1):null}
+function syncMark(path){const c=syncCfg();if(!c.url)return;const k=syncKey(path);if(!k)return;const q=syncQ();q[k]=Date.now();syncSetQ(q);syncSoon()}
+function syncSoon(ms){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms==null?3000:ms)}
+function syncAll(){if(!LMEM)return;const q=syncQ(),n=Date.now();LMEM.forEach((v,path)=>{const k=syncKey(path);if(k)q[k]=n});syncSetQ(q)}
+async function syncNow(){const c=syncCfg();if(!c.url||!LMEM||syncBusy)return;if(navigator.onLine===false){syncShow();return}
+  const q=syncQ(),keys=Object.keys(q);if(!keys.length){syncShow();return}
+  syncBusy=true;syncShow('Syncing…');
+  try{for(let i=0;i<keys.length;i+=40){const part=keys.slice(i,i+40);
+      const ops=part.map(k=>{const path=k==='settings'?SYNC_BASE:SYNC_BASE+'/'+k,v=LMEM.get(path);return {k,t:q[k],v:v===undefined?null:JSON.stringify(v)}});
+      const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({secret:c.secret,ops})});
+      let j=null;try{j=await res.json()}catch(e){}
+      if(!j||!j.ok)throw new Error(j&&j.error?j.error:'no answer');
+      const cur=syncQ();part.forEach(k=>{if(cur[k]===q[k])delete cur[k]});syncSetQ(cur);
+      if(j.url&&j.url!==c.sheet){c.sheet=j.url}}
+    c.last=Date.now();c.err='';syncSetCfg(c)}
+  catch(e){c.err=String(e&&e.message||e);syncSetCfg(c)}
+  finally{syncBusy=false;syncShow()}}
+function syncScript(secret){return `// Golf tracker sync. Paste this into Extensions > Apps Script in a new Google Sheet.
+const SECRET = '${secret}';
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'bad request' }); }
+  if (!b || b.secret !== SECRET) return out({ ok: false, error: 'wrong key' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (ss.getName() !== '${SHEET_NAME}') ss.rename('${SHEET_NAME}');
+    let sh = ss.getSheetByName('sync');
+    if (!sh) { sh = ss.insertSheet('sync'); sh.getRange(1, 1, 1, 4).setValues([['key', 'updated', 'deleted', 'data (split across columns when long)']]); sh.setFrozenRows(1); }
+    const last = sh.getLastRow();
+    const idx = {};
+    if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach((r, i) => { idx[String(r[0])] = i + 2; });
+    let next = Math.max(last, 1) + 1;
+    (b.ops || []).forEach(op => {
+      if (!op || typeof op.k !== 'string') return;
+      const s = op.v == null ? '' : String(op.v), parts = [];
+      for (let i = 0; i < s.length; i += 40000) parts.push("'" + s.slice(i, i + 40000));
+      const row = ["'" + op.k, Number(op.t) || Date.now(), op.v == null ? 'yes' : ''].concat(parts);
+      let r = idx[op.k];
+      if (!r) { r = next++; idx[op.k] = r; }
+      const lc = sh.getLastColumn();
+      if (lc > 3) sh.getRange(r, 4, 1, lc - 3).clearContent();
+      sh.getRange(r, 1, 1, row.length).setValues([row]);
+    });
+    return out({ ok: true, url: ss.getUrl() });
+  } finally { lock.releaseLock(); }
+}
+`}
+function syncHTML(){if(window.claude)return '';const c=syncCfg();
+  if(!c.url){if(!c.secret){c.secret=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');syncSetCfg(c)}
+    return `<div class="card" id="sync-card"><h2>Sync to a Google Sheet</h2><p style="margin-top:0">Copy every change to a Google Sheet in your Drive, so your rounds are backed up and show up in the Claude version too. Setup takes about 5 minutes and is easiest on a computer.</p>
+    <ol class="steps"><li>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> to make a new Google Sheet.</li><li>In the Sheet, choose Extensions, then Apps Script. Delete what's there and paste the script (button below).</li><li>Click Deploy, then New deployment. Pick the type <b>Web app</b>, set Execute as <b>Me</b> and Who has access to <b>Anyone</b>, then Deploy and allow access.</li><li>Copy the Web app URL and paste it below.</li></ol>
+    <div class="row"><button data-act="sync-copy">Copy script</button></div>
+    <label style="margin-top:12px">Web app URL<input id="sync-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="row"><button class="primary" data-act="sync-connect">Connect and sync</button></div>
+    <p class="note">The script has a private key built in, so only this app can write to your Sheet.</p><p class="note" id="sync-msg" role="status"></p>${S.syncTxt?`<textarea rows="5" readonly aria-label="Script">${esc(S.syncTxt)}</textarea>`:''}</div>`}
+  const n=Object.keys(syncQ()).length;
+  return `<div class="card" id="sync-card"><h2>Sync to a Google Sheet</h2><p style="margin-top:0" id="sync-msg" role="status">${esc(syncLine())}</p>
+  <div class="row"><button class="primary" data-act="sync-now">Sync now</button>${c.sheet&&/^https:\/\/docs\.google\.com\//.test(c.sheet)?'<button data-act="sync-open">Open the Sheet</button>':''}<button data-act="sync-off">Turn off sync</button></div>
+  <p class="note">Changes upload a few seconds after you make them, whenever you have signal. The Claude version picks them up when you open it.</p></div>`}
+function syncLine(busy){const c=syncCfg(),n=Object.keys(syncQ()).length;if(busy)return busy;
+  if(c.err)return `Last try failed (${c.err}). ${n} change${n===1?'':'s'} waiting; it will try again.`;
+  if(navigator.onLine===false&&n)return `Offline. ${n} change${n===1?'':'s'} will upload when you have signal.`;
+  return (c.last?`Last synced ${new Date(c.last).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'Not synced yet.')+(n?` ${n} change${n===1?'':'s'} waiting.`:' Everything is up to date.')}
+function syncShow(busy){const m=$('#sync-msg');if(m&&syncCfg().url)m.textContent=syncLine(busy)}
+if(!window.claude){window.addEventListener('online',()=>syncSoon(500));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncSoon(1000)})}
+
+/* ---------- pull from the Sheet (Claude version) ---------- */
+async function sheetPull(manual){const m=()=>$('#pull-msg');const say=x=>{const e=m();if(e)e.textContent=x};
+  const C=window.claude;if(!C||!baseDoc)return;let mcp=null;try{mcp=await C.use('mcp')}catch(e){}
+  if(!mcp){if(manual)say('Syncing from the phone app is not available in this view.');return}
+  say('Checking your Google Sheet…');
+  try{const f=await mcp.callTool('Google Drive','search_files',{query:`title = '${SHEET_NAME}' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`,pageSize:1,excludeContentSnippets:true});
+    const files=(f&&f.payload&&f.payload.files)||[];if(!files.length){say(`No "${SHEET_NAME}" Sheet found yet. Set up sync in the phone app first.`);return}
+    const v=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:files[0].id,range:'sync!A2:Z'});
+    const rows=(v&&v.payload&&v.payload.values)||[];
+    const metaRef=baseDoc.collection('meta').doc('sheetSync');
+    let seen={};await new Promise(res=>{let done=false;const un=metaRef.onSnapshot(s=>{if(done)return;done=true;if(s.exists){const d=s.data();if(d&&d.seen&&typeof d.seen==='object')seen=d.seen}try{un&&un()}catch(e){}res()},()=>{if(!done){done=true;res()}})});
+    const cols={rounds:roundsCol,hits:hitsCol,courses:coursesCol,practice:pracCol,goals:goalsCol,sessions:sessCol};let n=0,bad=0;const jobs=[];
+    for(const r of rows){const k=String(r[0]||''),tt=Number(r[1])||0,del=String(r[2]||'')==='yes';if(!k||!(tt>(seen[k]||0)))continue;
+      try{let val=null;if(!del){val=JSON.parse(r.slice(3).join(''));if(!val||typeof val!=='object')throw 0}
+        if(k==='settings'){if(!del){jobs.push(baseDoc.set(val));const l=val.level;if(l&&LV[l])S.level=l;if(Array.isArray(val.clubs)&&val.clubs.length)CLUBS=val.clubs.filter(x=>typeof x==='string'&&x&&x!=='Putter').slice(0,30);if(typeof val.target==='number')S.target=val.target}}
+        else{const [c,id,extra]=k.split('/');const col=cols[c];if(!col||!id||extra!==undefined)throw 0;
+          if(c==='rounds'){if(del)S.rounds.delete(id);else S.rounds.set(id,{...val,id})}else{S[c]=S[c].filter(x=>x.id!==id);if(!del)S[c].push({...val,id})}
+          jobs.push(del?col.doc(id).delete():col.doc(id).set(val))}
+        seen[k]=tt;n++}catch(e){bad++}}
+    await Promise.all(jobs);if(n)await metaRef.set({seen});render();
+    say(n?`Brought in ${n} change${n===1?'':'s'} from the phone app${bad?` (${bad} skipped)`:''}.`:'Up to date with the phone app.');
+    if(n)setStatus(`Synced ${n} change${n===1?'':'s'} from your phone`);
+  }catch(e){const code=e&&e.code;
+    say(code==='server_not_connected'||code==='server_not_found'?`Connect ${e.server||'Google Drive and Google Sheets'} in Claude's connector settings to sync from the phone app.`:
+      code==='needs_reauth'?`Reconnect ${e.server||'Google'} in Claude's connector settings, then try again.`:
+      code==='approval_required'||code==='consent_required'||code==='not_granted'?'Allow this page to read your Google Sheet to sync from the phone app.':
+      'Could not reach your Google Sheet just now. Try "Sync from phone app" again in a moment.')}}
+
 /* ---------- on-device storage (used when the app runs outside Claude) ---------- */
 async function localDb(){
   const KEY='golf-tracker-data',mem=new Map(),subs=new Set(),clone=v=>JSON.parse(JSON.stringify(v));let idb=null;
@@ -1297,8 +1412,8 @@ async function localDb(){
   const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   const docRef=path=>({id:path.slice(path.lastIndexOf('/')+1),
     collection:n=>colRef(path+'/'+n),
-    set(d){const v=clone(d);mem.set(path,v);notify(path);return persist(path,v)},
-    delete(){mem.delete(path);notify(path);return persist(path,undefined)},
+    set(d){const v=clone(d);mem.set(path,v);notify(path);syncMark(path);return persist(path,v)},
+    delete(){mem.delete(path);notify(path);syncMark(path);return persist(path,undefined)},
     onSnapshot(cb){const fire=()=>{const v=mem.get(path);cb({exists:v!==undefined,id:path,data:()=>v===undefined?undefined:clone(v),metadata:{fromCache:false}})};
       const s=p=>{if(p===path)fire()};subs.add(s);setTimeout(fire,0);return()=>subs.delete(s)}});
   const colRef=path=>({
@@ -1310,13 +1425,15 @@ async function localDb(){
         prev.forEach((v,id)=>{if(!cur.has(id))ch.push({type:'removed',doc:mk(id,v)})});
         prev=cur;cb({docs:[...cur].map(([id,v])=>mk(id,v)),docChanges:()=>ch,metadata:{fromCache:false}})};
       const s=p=>{if(p.startsWith(pre)&&!p.slice(pre.length).includes('/'))fire()};subs.add(s);setTimeout(fire,0);return()=>subs.delete(s)}});
-  return {doc:docRef}}
+  LMEM=mem;return {doc:docRef}}
 
 /* ---------- storage ---------- */
 (async()=>{
   const C=window.claude;let db=null,user=null,uid=null;
   try{if(C){[db,user]=await Promise.all([C.use('db'),C.use('user')]);uid=user?await user.id():null}}catch(e){}
   if(!C){try{db=await localDb();uid='local';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){db=null}}
+  if(!C&&db){try{if(!localStorage.getItem('golf-seed-courses-1')){const cc=db.doc('data/users/local/golf').collection('courses');await Promise.all(HOME_COURSES.map(x=>cc.doc(x.id).set(x.data)));localStorage.setItem('golf-seed-courses-1','1')}}catch(e){}}
+  if(!C&&db)setTimeout(()=>syncSoon(1500),0);
   if(!db||!uid){setStatus(C?'Not signed in: nothing will be saved after you leave.':'This browser is blocking storage, so nothing will be saved.');return}
   baseDoc=db.doc('data/users/'+uid+'/golf');roundsCol=baseDoc.collection('rounds');hitsCol=baseDoc.collection('hits');coursesCol=baseDoc.collection('courses');pracCol=baseDoc.collection('practice');goalsCol=baseDoc.collection('goals');sessCol=baseDoc.collection('sessions');
   let gotR=false,gotH=false;const t=setTimeout(()=>{if(!gotR||!gotH)setStatus("Can't reach your saved data yet. What you see may be out of date.")},10000);
@@ -1327,7 +1444,8 @@ async function localDb(){
     if(!snap.metadata.fromCache){gotR=true;ok()}soft();
   },()=>{clearTimeout(t);setStatus('Your saved rounds could not be loaded.')});
   const list=(col,key,cb)=>col.onSnapshot(snap=>{S[key]=snap.docs.map(d=>({...JSON.parse(JSON.stringify(d.data())),id:d.id}));if(cb&&!snap.metadata.fromCache)cb();if(key!=='courses'||!S.ce)soft()},()=>{});
-  list(hitsCol,'hits',()=>{gotH=true;ok()});list(coursesCol,'courses');list(pracCol,'practice');list(goalsCol,'goals');list(sessCol,'sessions');
+  list(hitsCol,'hits',()=>{gotH=true;ok()});
+  if(C)setTimeout(()=>sheetPull(false),2500);list(coursesCol,'courses');list(pracCol,'practice');list(goalsCol,'goals');list(sessCol,'sessions');
   baseDoc.onSnapshot(s=>{if(s.exists){const d=s.data(),l=d.level;let ch=false;if(l&&LV[l]&&l!==S.level){S.level=l;ch=true}if(Array.isArray(d.clubs)&&d.clubs.length){const c=d.clubs.filter(x=>typeof x==='string'&&x&&x!=='Putter').slice(0,30);if(c.join('|')!==CLUBS.join('|')){CLUBS=c;ch=true}}if(typeof d.target==='number'&&d.target!==S.target){S.target=d.target;ch=true}if(ch)soft()}},()=>{});
 })();
 }
