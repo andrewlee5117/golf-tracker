@@ -7,6 +7,7 @@ This repo is the live phone app, served by GitHub Pages at https://andrewlee5117
 2. Bump `VERSION` in `sw.js` (golf-v1 -> golf-v2 ...) on every change, or installed phones keep the old cached files.
 3. If a new file is needed offline, add it to `CORE` in `sw.js`.
 4. Test locally (e.g. `python3 -m http.server` and a headless browser at a phone viewport), then commit and push to `main`.
+5. Standing rule from Andrew: keep the Claude version identical. Publish the same `index.html` to the Golf tracker artifact (https://claude.ai/artifact/EFLcqRU4gTi2p8xtjKQDhJ) with every change, and copy it to `/mnt/project-files/golf-app/`. Changes made to the artifact first must be copied back here and pushed.
 
 ## Data
 - Outside Claude, data is saved on the device in IndexedDB (`localDb()` in index.html), never in this repo. Never commit personal round data.
