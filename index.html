@@ -227,6 +227,13 @@ pre.ex{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(
 .rc-stats div{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .rc-stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.rc-stats span{font-size:13px;color:var(--mute)}
 .rc-best{margin:12px 0 0;color:var(--ink2)}
+button.holding{position:relative;overflow:hidden}
+button[data-act]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button.holding::after{content:"";position:absolute;inset:0;background:var(--bad);opacity:.22;transform-origin:left;animation:holdfill var(--hold,700ms) linear forwards;pointer-events:none}
+@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){button.holding::after{animation:none;transform:none;opacity:.3}}
+#hold-toast{position:fixed;z-index:99;width:200px;text-align:center;padding:8px 10px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s var(--ease)}
+#hold-toast.on{opacity:1}
 </style>
 <main>
 <section id="v-play"></section>
@@ -398,7 +405,7 @@ function removeRound(id){
 function putDoc(col,key,item){const body={...item};delete body.id;const i=S[key].findIndex(x=>x.id===item.id);if(i>=0)S[key][i]=item;else S[key].push(item);
   if(col){setStatus('Saving…');col.doc(item.id).set(body).then(()=>setStatus('Saved')).catch(e=>setStatus(errMsg(e)))}}
 function delDoc(col,key,id){S[key]=S[key].filter(x=>x.id!==id);if(col)col.doc(id).delete().catch(e=>setStatus(errMsg(e)))}
-function arm(id,b){if(S.arm===id){S.arm=null;return true}S.arm=id;b.textContent='Tap again to delete';setTimeout(()=>{if(S.arm===id){S.arm=null;soft()}},3500);return false}
+function arm(){return true}/* delete buttons are confirmed by press-and-hold, see HOLD_ACTS */
 
 /* ---------- shared bits ---------- */
 function active(){return [...S.rounds.values()].filter(r=>r.kind==='live'&&r.status==='playing').sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]}
@@ -1569,6 +1576,22 @@ async function localDb(){
         prev=cur;cb({docs:[...cur].map(([id,v])=>mk(id,v)),docChanges:()=>ch,metadata:{fromCache:false}})};
       const s=p=>{if(p.startsWith(pre)&&!p.slice(pre.length).includes('/'))fire()};subs.add(s);setTimeout(fire,0);return()=>subs.delete(s)}});
   LMEM=mem;return {doc:docRef}}
+
+
+/* ---------- press and hold to confirm delete / cancel ---------- */
+const HOLD_ACTS=new Set(['del','delshot','bdel','cdel','ce-del','ce-cancel','creset','gdel','pdel','lm-del','lm-cancel','rd-cancel','gc-cancel','q-cancel','qclear','gps-clear','hn-cancel','pace-reset','sync-off']);
+const HOLD_MS=700;let holdT=null,holdB=null,holdOk=null;
+const holdBtn=e=>{const b=e.target.closest&&e.target.closest('button[data-act]');return b&&HOLD_ACTS.has(b.dataset.act)&&!b.disabled?b:null};
+function holdToast(b){let t=document.getElementById('hold-toast');if(!t){t=document.createElement('div');t.id='hold-toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent='Press and hold to confirm';const r=b.getBoundingClientRect();t.style.left=Math.max(8,Math.min(innerWidth-208,r.left+r.width/2-100))+'px';t.style.top=Math.max(8,r.top-44)+'px';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1600)}
+function holdStart(b){holdEnd();holdB=b;b.classList.add('holding');b.style.setProperty('--hold',HOLD_MS+'ms');holdT=setTimeout(()=>{const x=holdB;holdEnd();if(!x||!x.isConnected)return;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}holdOk=x;x.click();holdOk=null},HOLD_MS)}
+function holdEnd(){clearTimeout(holdT);holdT=null;if(holdB)holdB.classList.remove('holding');holdB=null}
+document.addEventListener('pointerdown',e=>{const b=holdBtn(e);if(!b||e.button>0)return;holdStart(b)},true);
+['pointerup','pointercancel','pointerleave','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(holdB&&(ev!=='pointerleave'||e.target===holdB))holdEnd()},true));
+document.addEventListener('contextmenu',e=>{if(holdBtn(e))e.preventDefault()},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){const b=holdBtn(e);if(b){e.preventDefault();holdStart(b)}}},true);
+document.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&holdB)holdEnd()},true);
+document.addEventListener('click',e=>{const b=holdBtn(e);if(!b||holdOk===b)return;e.preventDefault();e.stopImmediatePropagation();holdToast(b)},true);
 
 /* ---------- storage ---------- */
 (async()=>{
