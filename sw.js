@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app's files change so phones pick up the new version.
-const VERSION = 'golf-v2';
+const VERSION = 'golf-v3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 // Try the network for the page so updates arrive, but fall back to the saved copy
 // after 3 seconds or when there's no signal (e.g. out on the course).
 function pageFirst(req) {
-  const net = fetch(req).then(res => {
+  // no-cache: always ask GitHub for the newest page instead of a copy the phone kept for 10 minutes.
+  const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
     return res;
   });
