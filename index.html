@@ -107,7 +107,10 @@ label input,label select{margin-top:4px;color:var(--ink)}
 .flash{animation:flash 1.6s var(--ease)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 .cmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}.cmap span{color:var(--ink);font-weight:600}.cmap small{color:var(--mute);font-weight:400}
-input[type=file]{padding:8px;min-height:52px;cursor:pointer}input[type=file]::file-selector-button{font:inherit;font-weight:600;border:0;border-radius:8px;background:var(--btn);color:var(--on-btn);padding:8px 16px;margin-right:12px;cursor:pointer}
+input[type=file]{padding:8px;min-height:52px;cursor:pointer}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:42px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}input[type=file]::file-selector-button{font:inherit;font-weight:600;border:0;border-radius:8px;background:var(--btn);color:var(--on-btn);padding:8px 16px;margin-right:12px;cursor:pointer}
 .srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:16px}
 .src{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;padding:16px;min-height:0;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .src b{font-size:18px;font-weight:600}.src span{color:var(--ink2);font-size:14px}.src small{color:var(--mute);font-weight:500;margin-top:4px;font-size:13px}

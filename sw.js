@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app's files change so phones pick up the new version.
-const VERSION = 'golf-v1';
+const VERSION = 'golf-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
