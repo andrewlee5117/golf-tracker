@@ -23,3 +23,10 @@ This repo is the live phone app, served by GitHub Pages at https://andrewlee5117
 - Claude version: `sheetPull()` finds that Sheet through the Google Drive connector and reads it with the Google Sheets connector (artifact `mcp` capability), applying rows newer than `meta/sheetSync.seen`.
 - One-way: phone -> Sheet -> Claude. Keep the key format stable.
 - `HOME_COURSES` seeds the user's four home courses once per device (flag `golf-seed-courses-1`).
+
+## Rounds, games and maps
+- Scoring modes on a round: `quick` (Basic), `adv` (Advanced), anything else is shot by shot. Hole totals live in `h.q`, an unsaved draft in `h.dq`, shots in `h.shots`, tracked shots in `h.trk`.
+- Other players: `r.players` (first is always `me`) with scores in `h.gs[playerId]`; your own score is never copied there. Back nine rounds set `r.off = 9`; use `hn(r,i)` for the hole number shown.
+- Games are only settings in `r.games` plus per-hole calls in `h.ev`. `playGame()` works out every result from the scores, so edits always recalculate. A press is a game with `parent` and `from`.
+- `HOME_GEO` holds OpenStreetMap hole maps for the home courses (ODbL, keep the credit line). A saved course's own `geo` wins over it. Points are flat `[lat,lon,...]` lists.
+- Strokes gained only counts rounds with logged shots; other stats use every scored hole (`analyze().all`).
